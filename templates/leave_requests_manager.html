@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Manager Leave Requests{% endblock %}
+{% block content %}
+<h2>Leave Requests from Your Team</h2>
+<table class="table table-bordered table-striped">
+  <thead>
+    <tr>
+      <th>Employee</th>
+      <th>Type</th>
+      <th>From</th>
+      <th>To</th>
+      <th>Reason</th>
+      <th>Status</th>
+      <th>Requested At</th>
+      <th>Action</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for req in requests %}
+    <tr>
+      <td>{{ req.user.username }}</td>
+      <td>{{ req.type.replace('_', ' ').title() }}</td>
+      <td>{{ req.from_date.strftime('%Y-%m-%d') }}</td>
+      <td>{{ req.to_date.strftime('%Y-%m-%d') if req.to_date else '-' }}</td>
+      <td>{{ req.reason }}</td>
+      <td>
+        {% if req.manager_status == 'pending' %}
+          <span class="badge bg-warning">Pending</span>
+        {% elif req.manager_status == 'approved' %}
+          <span class="badge bg-success">Approved</span>
+        {% elif req.manager_status == 'rejected' %}
+          <span class="badge bg-danger">Rejected</span>
+        {% else %}
+          <span class="badge bg-secondary">{{ req.manager_status|capitalize }}</span>
+        {% endif %}
+      </td>
+      <td>{{ req.requested_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td>
+        {% if req.manager_status == 'pending' %}
+        <form method="post" action="/manager/leave-request/{{ req.id }}/review" class="d-flex gap-1" onsubmit="return checkRemarks(this)">
+          <input type="hidden" name="remarks" value="">
+          <button name="action" value="approve" class="btn btn-success btn-sm">Approve</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="showRemarksInput(this)">Reject</button>
+          <input type="text" name="remarks_input" class="form-control form-control-sm d-none ms-1" placeholder="Remarks (required for reject)">
+          <button type="submit" name="action" value="reject" class="btn btn-danger btn-sm d-none ms-1">Confirm Reject</button>
+        </form>
+        {% else %}
+          -
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<script>
+function showRemarksInput(btn) {
+  const form = btn.closest('form');
+  const remarksInput = form.querySelector('input[name=remarks_input]');
+  const confirmBtn = form.querySelector('button[type=submit][value=reject]');
+  remarksInput.classList.remove('d-none');
+  confirmBtn.classList.remove('d-none');
+  btn.style.display = 'none';
+  remarksInput.focus();
+}
+function checkRemarks(form) {
+  const remarksInput = form.querySelector('input[name=remarks_input]');
+  const hiddenRemarks = form.querySelector('input[name=remarks]');
+  const rejectBtn = form.querySelector('button[type=submit][value=reject]');
+  if (!rejectBtn.classList.contains('d-none')) {
+    if (!remarksInput.value.trim()) {
+      alert('Remarks are required for rejection.');
+      remarksInput.focus();
+      return false;
+    }
+    hiddenRemarks.value = remarksInput.value;
+  }
+  return true;
+}
+</script>
+{% endblock %} 

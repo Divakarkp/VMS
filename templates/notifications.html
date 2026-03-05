@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications - VMS{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-bell"></i> Notifications
+                    </h5>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="markAllRead()">
+                        Mark All Read
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div id="notifications-list">
+                        <!-- Notifications will be loaded here -->
+                    </div>
+                    <div id="loading" class="text-center py-3">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">Notification Settings</h6>
+                </div>
+                <div class="card-body">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="visitor-notifications" checked>
+                        <label class="form-check-label" for="visitor-notifications">
+                            Visitor Check-ins
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="leave-notifications" checked>
+                        <label class="form-check-label" for="leave-notifications">
+                            Leave Requests
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="system-notifications" checked>
+                        <label class="form-check-label" for="system-notifications">
+                            System Notifications
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let eventSource;
+let notifications = [];
+
+// Initialize notifications
+document.addEventListener('DOMContentLoaded', function() {
+    loadNotifications();
+    startNotificationStream();
+});
+
+function loadNotifications() {
+    fetch('/api/notifications')
+        .then(response => response.json())
+        .then(data => {
+            notifications = data.notifications;
+            displayNotifications();
+        })
+        .catch(error => {
+            console.error('Error loading notifications:', error);
+        });
+}
+
+function displayNotifications() {
+    const container = document.getElementById('notifications-list');
+    const loading = document.getElementById('loading');
+    
+    if (notifications.length === 0) {
+        container.innerHTML = '<p class="text-muted text-center">No notifications yet.</p>';
+        loading.style.display = 'none';
+        return;
+    }
+    
+    const html = notifications.map(notification => `
+        <div class="notification-item border-bottom py-2 ${notification.read ? 'opacity-50' : ''}" 
+             data-id="${notification.id}">
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="flex-grow-1">
+                    <h6 class="mb-1">${notification.title}</h6>
+                    <p class="mb-1 text-muted">${notification.message}</p>
+                    <small class="text-muted">${new Date(notification.timestamp).toLocaleString()}</small>
+                </div>
+                <div class="ms-2">
+                    <span class="badge bg-${getNotificationBadgeColor(notification.type)}">
+                        ${notification.type}
+                    </span>
+                </div>
+            </div>
+        </div>
+    `).join('');
+    
+    container.innerHTML = html;
+    loading.style.display = 'none';
+}
+
+function getNotificationBadgeColor(type) {
+    switch(type) {
+        case 'visitor': return 'primary';
+        case 'leave': return 'warning';
+        case 'leave_approval': return 'success';
+        case 'system': return 'secondary';
+        default: return 'info';
+    }
+}
+
+function startNotificationStream() {
+    eventSource = new EventSource('/api/notifications/stream');
+    
+    eventSource.onmessage = function(event) {
+        const notification = JSON.parse(event.data);
+        
+        if (notification.type === 'keepalive') {
+            return;
+        }
+        
+        // Add new notification to the top
+        notifications.unshift(notification);
+        
+        // Keep only last 50 notifications
+        if (notifications.length > 50) {
+            notifications = notifications.slice(0, 50);
+        }
+        
+        displayNotifications();
+        showToast(notification);
+    };
+    
+    eventSource.onerror = function(error) {
+        console.error('EventSource error:', error);
+        // Reconnect after 5 seconds
+        setTimeout(() => {
+            if (eventSource.readyState === EventSource.CLOSED) {
+                startNotificationStream();
+            }
+        }, 5000);
+    };
+}
+
+function showToast(notification) {
+    // Create toast notification
+    const toast = document.createElement('div');
+    toast.className = 'toast align-items-center text-white bg-primary border-0 position-fixed';
+    toast.style.top = '20px';
+    toast.style.right = '20px';
+    toast.style.zIndex = '9999';
+    
+    toast.innerHTML = `
+        <div class="d-flex">
+            <div class="toast-body">
+                <strong>${notification.title}</strong><br>
+                ${notification.message}
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    `;
+    
+    document.body.appendChild(toast);
+    
+    const bsToast = new bootstrap.Toast(toast);
+    bsToast.show();
+    
+    // Remove toast after it's hidden
+    toast.addEventListener('hidden.bs.toast', () => {
+        document.body.removeChild(toast);
+    });
+}
+
+function markAllRead() {
+    notifications.forEach(notification => {
+        notification.read = true;
+    });
+    displayNotifications();
+}
+
+// Mark individual notification as read
+document.addEventListener('click', function(e) {
+    if (e.target.closest('.notification-item')) {
+        const notificationId = e.target.closest('.notification-item').dataset.id;
+        markNotificationRead(notificationId);
+    }
+});
+
+function markNotificationRead(notificationId) {
+    fetch(`/api/notifications/${notificationId}/mark-read`, {
+        method: 'POST'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const notification = notifications.find(n => n.id === notificationId);
+            if (notification) {
+                notification.read = true;
+                displayNotifications();
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Error marking notification as read:', error);
+    });
+}
+
+// Cleanup on page unload
+window.addEventListener('beforeunload', function() {
+    if (eventSource) {
+        eventSource.close();
+    }
+});
+</script>
+
+<style>
+.notification-item {
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.notification-item:hover {
+    background-color: #f8f9fa;
+}
+
+.toast {
+    min-width: 300px;
+}
+</style>
+{% endblock %} 

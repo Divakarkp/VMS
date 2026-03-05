@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+{% block title %}Leave & Early Permission Request{% endblock %}
+{% block content %}
+<h2>Leave / Early Permission Request</h2>
+<form method="post" action="/leave-request" class="mb-4" id="leaveForm">
+  <div class="row g-3">
+    <div class="col-md-3">
+      <label for="type" class="form-label">Type</label>
+      <select class="form-select" id="type" name="type" required onchange="updateFormFields(); updateTableHalfDayColumn();">
+        <option value="leave">Leave</option>
+        <option value="early_permission">Early Permission</option>
+        <option value="half_day">Half Day</option>
+      </select>
+    </div>
+    <div class="col-md-3" id="fromDateDiv">
+      <label for="from_date" class="form-label">From Date</label>
+      <input type="date" class="form-control" id="from_date" name="from_date" required onchange="updateDaysCount()">
+    </div>
+    <div class="col-md-3" id="toDateDiv">
+      <label for="to_date" class="form-label">To Date</label>
+      <input type="date" class="form-control" id="to_date" name="to_date" onchange="updateDaysCount()">
+    </div>
+    <div class="col-md-3 d-none" id="fromTimeDiv">
+      <label for="from_time" class="form-label">From Time</label>
+      <input type="time" class="form-control" id="from_time" name="from_time">
+    </div>
+    <div class="col-md-3 d-none" id="toTimeDiv">
+      <label for="to_time" class="form-label">To Time</label>
+      <input type="time" class="form-control" id="to_time" name="to_time">
+    </div>
+    <div class="col-md-3 d-none" id="halfDayTypeDiv">
+      <label for="half_day_type" class="form-label">Half Day Type</label>
+      <select class="form-select" id="half_day_type" name="half_day_type">
+        <option value="first_half">First Half</option>
+        <option value="second_half">Second Half</option>
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label for="reason" class="form-label">Reason</label>
+      <input type="text" class="form-control" id="reason" name="reason" required>
+    </div>
+    <div class="col-md-2 align-self-end">
+      <button type="submit" class="btn btn-primary">Submit Request</button>
+    </div>
+    <div class="col-md-2 align-self-end" id="daysCountDiv" style="display:none;">
+      <span class="badge bg-info text-dark" id="daysCountLabel"></span>
+    </div>
+  </div>
+</form>
+<script>
+function updateFormFields() {
+  const type = document.getElementById('type').value;
+  const today = new Date().toISOString().split('T')[0];
+  // Elements
+  const fromDateDiv = document.getElementById('fromDateDiv');
+  const toDateDiv = document.getElementById('toDateDiv');
+  const fromTimeDiv = document.getElementById('fromTimeDiv');
+  const toTimeDiv = document.getElementById('toTimeDiv');
+  const halfDayTypeDiv = document.getElementById('halfDayTypeDiv');
+  const fromDate = document.getElementById('from_date');
+  const toDate = document.getElementById('to_date');
+  // Reset
+  fromTimeDiv.classList.add('d-none');
+  toTimeDiv.classList.add('d-none');
+  halfDayTypeDiv.classList.add('d-none');
+  toDateDiv.classList.remove('d-none');
+  fromDate.removeAttribute('readonly');
+  fromDate.removeAttribute('min');
+  fromDate.removeAttribute('max');
+  toDate.removeAttribute('min');
+  toDate.removeAttribute('max');
+  toDate.required = false;
+  // Logic
+  if (type === 'early_permission') {
+    fromDate.value = today;
+    fromDate.setAttribute('readonly', true);
+    toDateDiv.classList.add('d-none');
+    fromTimeDiv.classList.remove('d-none');
+    toTimeDiv.classList.remove('d-none');
+  } else if (type === 'half_day') {
+    fromDate.value = today;
+    fromDate.setAttribute('readonly', true);
+    toDateDiv.classList.add('d-none');
+    halfDayTypeDiv.classList.remove('d-none');
+  } else {
+    fromDate.removeAttribute('readonly');
+    toDateDiv.classList.remove('d-none');
+  }
+  updateDaysCount();
+}
+function updateTableHalfDayColumn() {
+  const type = document.getElementById('type').value;
+  const ths = document.querySelectorAll('th[data-halfday]');
+  const tds = document.querySelectorAll('td[data-halfday]');
+  if (type === 'half_day') {
+    ths.forEach(th => th.style.display = '');
+    tds.forEach(td => td.style.display = '');
+  } else {
+    ths.forEach(th => th.style.display = 'none');
+    tds.forEach(td => td.style.display = 'none');
+  }
+}
+function updateDaysCount() {
+  const type = document.getElementById('type').value;
+  const fromDate = document.getElementById('from_date').value;
+  const toDate = document.getElementById('to_date').value;
+  const daysDiv = document.getElementById('daysCountDiv');
+  const daysLabel = document.getElementById('daysCountLabel');
+  if (type === 'leave' && fromDate && toDate) {
+    const from = new Date(fromDate);
+    const to = new Date(toDate);
+    const diff = Math.floor((to - from) / (1000 * 60 * 60 * 24)) + 1;
+    if (diff > 0) {
+      daysDiv.style.display = '';
+      daysLabel.textContent = diff + (diff === 1 ? ' day' : ' days');
+    } else {
+      daysDiv.style.display = 'none';
+      daysLabel.textContent = '';
+    }
+  } else {
+    daysDiv.style.display = 'none';
+    daysLabel.textContent = '';
+  }
+}
+document.addEventListener('DOMContentLoaded', function() {
+  updateFormFields();
+  updateTableHalfDayColumn();
+});
+</script>
+<h3>Your Requests</h3>
+<!-- Date Filter and Clear Button -->
+<form method="get" action="/leave-request" class="row g-3 mb-3">
+  <div class="col-auto">
+    <label for="filter_from_date" class="form-label mb-0">From:</label>
+    <input type="date" id="filter_from_date" name="filter_from_date" class="form-control" value="{{ filter_from_date|default('') }}">
+  </div>
+  <div class="col-auto">
+    <label for="filter_to_date" class="form-label mb-0">To:</label>
+    <input type="date" id="filter_to_date" name="filter_to_date" class="form-control" value="{{ filter_to_date|default('') }}">
+  </div>
+  <div class="col-auto align-self-end">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="/leave-request" class="btn btn-secondary">Clear</a>
+  </div>
+</form>
+<table class="table table-bordered table-striped">
+  <thead>
+    <tr>
+      <th>Type</th>
+      <th>From</th>
+      <th>To</th>
+      <th>From Time</th>
+      <th>To Time</th>
+      <th data-halfday>Half Day</th>
+      <th>Reason</th>
+      <th>Status</th>
+      <th>Requested At</th>
+      <th>Reviewed By</th>
+      <th>Reviewed At</th>
+      <th>Remarks</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for req in requests %}
+    <tr>
+      <td>{{ req.type.replace('_', ' ').title() }}</td>
+      <td>{{ req.from_date.strftime('%Y-%m-%d') }}</td>
+      <td>{{ req.to_date.strftime('%Y-%m-%d') if req.to_date else '-' }}</td>
+      <td>{{ req.from_time or '-' }}</td>
+      <td>{{ req.to_time or '-' }}</td>
+      <td data-halfday>{% if req.type == 'half_day' %}{{ req.half_day_type.replace('_', ' ').title() if req.half_day_type else '-' }}{% else %}-{% endif %}</td>
+      <td>{{ req.reason }}</td>
+      <td>
+        {% if req.status == 'pending' %}
+          <span class="badge bg-warning">Pending</span>
+        {% elif req.status == 'approved' %}
+          <span class="badge bg-success">Approved</span>
+        {% else %}
+          <span class="badge bg-danger">Rejected</span>
+        {% endif %}
+      </td>
+      <td>{{ req.requested_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td>{{ req.reviewer.username if req.reviewer else '-' }}</td>
+      <td>{{ req.reviewed_at.strftime('%Y-%m-%d %H:%M') if req.reviewed_at else '-' }}</td>
+      <td>{{ req.remarks or '-' }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %} 

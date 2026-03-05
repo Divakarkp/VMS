@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block title %}Visitor List - VMS{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Checked-In Visitors</h2>
+    <a href="/visitor-checkin" class="btn btn-success">New Visitor Check-In</a>
+</div>
+<!-- Date Range Filter Form -->
+<form method="get" action="/visitors" class="row g-3 mb-4">
+    <div class="col-auto">
+        <label for="from_date" class="form-label mb-0">From:</label>
+        <input type="date" id="from_date" name="from_date" class="form-control" value="{{ from_date|default('') }}">
+    </div>
+    <div class="col-auto">
+        <label for="to_date" class="form-label mb-0">To:</label>
+        <input type="date" id="to_date" name="to_date" class="form-control" value="{{ to_date|default('') }}">
+    </div>
+    <div class="col-auto align-self-end">
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="/visitors" class="btn btn-secondary">Reset</a>
+    </div>
+</form>
+{% if (from_date or to_date) and visit_logs|length == 0 %}
+    <div class="alert alert-info">No visitors found for the selected date range.</div>
+    <script>
+    window.addEventListener('DOMContentLoaded', function() {
+        alert('No visitors found for the selected date range.');
+    });
+    </script>
+{% endif %}
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Mobile</th>
+            <th>Company</th>
+            <th>Address</th>
+            <th>Vehicle No.</th>
+            <th>Purpose</th>
+            <th>ID Proof</th>
+            <th>ID Number</th>
+            <th>Photo</th>
+            <th>Check-In</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for log in visit_logs if log.status == 'active' %}
+        <tr>
+            <td>{{ log.visitor.name }}</td>
+            <td>{{ log.visitor.mobile }}</td>
+            <td>{{ log.visitor.company }}</td>
+            <td>{{ log.visitor.address }}</td>
+            <td>{{ log.visitor.vehicle_no }}</td>
+            <td>{{ log.visitor.purpose }}</td>
+            <td>{{ log.visitor.id_proof }}</td>
+            <td>{{ log.visitor.id_number or '-' }}</td>
+            <td>{% if log.visitor.photo %}<img src="/{{ log.visitor.photo }}" alt="Photo" style="width:60px;height:60px;object-fit:cover;border-radius:6px;">{% else %}-{% endif %}</td>
+            <td>{{ log.checkin_time|utc_to_ist }}</td>
+            <td><span class="badge bg-success">Checked In</span></td>
+            <td>
+                <a href="/visitors/checkout/{{ log.id }}" class="btn btn-sm btn-warning">Check Out</a>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+
+<h2 class="mb-4 mt-5">Checked-Out Visitors</h2>
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Mobile</th>
+            <th>Company</th>
+            <th>Address</th>
+            <th>Vehicle No.</th>
+            <th>Purpose</th>
+            <th>ID Proof</th>
+            <th>Photo</th>
+            <th>Check-In</th>
+            <th>Check-Out</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for log in visit_logs if log.status == 'completed' %}
+        <tr>
+            <td>{{ log.visitor.name }}</td>
+            <td>{{ log.visitor.mobile }}</td>
+            <td>{{ log.visitor.company }}</td>
+            <td>{{ log.visitor.address }}</td>
+            <td>{{ log.visitor.vehicle_no }}</td>
+            <td>{{ log.visitor.purpose }}</td>
+            <td>{{ log.visitor.id_proof }}</td>
+            <td><a href="/{{ log.visitor.photo }}" target="_blank">View</a></td>
+            <td>{{ log.checkin_time|utc_to_ist }}</td>
+            <td>{{ log.checkout_time|utc_to_ist if log.checkout_time else '-' }}</td>
+            <td><span class="badge bg-secondary">Checked Out</span></td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %} 

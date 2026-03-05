@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Visit Logs - VMS{% endblock %}
+{% block content %}
+<h2 class="mb-4">
+    {% if request.session.get('role') in ['employee', 'manager'] %}
+        My Visit Logs
+    {% else %}
+        Visit Logs
+    {% endif %}
+</h2>
+{% if request.session.get('role') in ['employee', 'manager'] %}
+<div class="alert alert-info">
+    <i class="bi bi-info-circle"></i> Showing only visits where you are the host/employee.
+</div>
+{% endif %}
+<!-- Date Filter Form -->
+<form method="get" action="/visit-logs" class="row g-3 mb-3">
+  <div class="col-auto">
+    <label for="from_date" class="form-label mb-0">From:</label>
+    <input type="date" id="from_date" name="from_date" class="form-control" value="{{ from_date|default('') }}">
+  </div>
+  <div class="col-auto">
+    <label for="to_date" class="form-label mb-0">To:</label>
+    <input type="date" id="to_date" name="to_date" class="form-control" value="{{ to_date|default('') }}">
+  </div>
+  <div class="col-auto align-self-end">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="/visit-logs" class="btn btn-secondary">Clear</a>
+  </div>
+</form>
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>Visitor</th>
+            <th>Photo</th>
+            {% if request.session.get('role') not in ['employee', 'manager'] %}<th>Employee</th>{% endif %}
+            <th>Reason</th>
+            <th>Check-In</th>
+            <th>Check-Out</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for log in visit_logs %}
+        <tr>
+            <td>{{ log.visitor.name if log.visitor else '-' }}</td>
+            <td>
+              {% if log.visitor and log.visitor.photo %}
+                <img src="{{ url_for('static', path=log.visitor.photo) if not log.visitor.photo.startswith('http') else log.visitor.photo }}" alt="Photo" style="width:48px;height:48px;object-fit:cover;border-radius:4px;">
+              {% else %}-{% endif %}
+            </td>
+            {% if request.session.get('role') not in ['employee', 'manager'] %}<td>{{ log.employee.name if log.employee else '-' }}</td>{% endif %}
+            <td>
+              {% if log.visitor and log.visitor.purpose %}{{ log.visitor.purpose }}{% else %}-{% endif %}
+            </td>
+            <td>{{ log.checkin_time|utc_to_ist }}</td>
+            <td>{{ log.checkout_time|utc_to_ist }}</td>
+            <td>{{ log.status|capitalize }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %} 

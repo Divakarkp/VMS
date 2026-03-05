@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+sqlalchemy
+alembic
+psycopg2-binary; sys_platform != "win32"  # PostgreSQL driver (optional for Windows)
+passlib[bcrypt]
+python-dotenv
+jinja2
+python-multipart
+qrcode[pil]
+pytz
+openpyxl 

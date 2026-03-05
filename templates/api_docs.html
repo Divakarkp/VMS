@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}API Documentation - VMS{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4><i class="bi bi-code-slash"></i> API Documentation</h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <strong>Base URL:</strong> <code>http://localhost:8000</code>
+                    </div>
+                    
+                    <h5>Authentication</h5>
+                    <p>Most endpoints require authentication. Use session-based authentication by logging in through the web interface.</p>
+                    
+                    <h5>Visitor Management</h5>
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Method</th>
+                                    <th>Endpoint</th>
+                                    <th>Description</th>
+                                    <th>Parameters</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><span class="badge bg-primary">GET</span></td>
+                                    <td><code>/visitors</code></td>
+                                    <td>List all visitors</td>
+                                    <td>-</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge bg-success">POST</span></td>
+                                    <td><code>/visitor-checkin</code></td>
+                                    <td>Register a new visitor</td>
+                                    <td>name, mobile, company, address, vehicle_no, purpose, id_proof, photo_data, employee_id</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge bg-warning">GET</span></td>
+                                    <td><code>/visitors/checkout/{visit_log_id}</code></td>
+                                    <td>Check out a visitor</td>
+                                    <td>visit_log_id (path)</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge bg-info">GET</span></td>
+                                    <td><code>/badge/{visit_log_id}</code></td>
+                                    <td>Generate visitor badge</td>
+                                    <td>visit_log_id (path)</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <h5>Leave Management</h5>
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Method</th>
+                                    <th>Endpoint</th>
+                                    <th>Description</th>
+                                    <th>Parameters</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><span class="badge bg-primary">GET</span></td>
+                                    <td><code>/leave-request</code></td>
+                                    <td>View leave requests</td>
+                                    <td>filter_from_date, filter_to_date (query)</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge bg-success">POST</span></td>
+                                    <td><code>/leave-request</code></td>
+                                    <td>Submit leave request</td>
+                                    <td>type, from_date, to_date, reason, from_time, to_time, half_day_type</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge bg-warning">POST</span></td>
+                                    <td><code>/leave-request/{request_id}/review</code></td>
+                                    <td>Review leave request</td>
+                                    <td>action (approve/reject), remarks</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <h5>Notifications</h5>
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Method</th>
+                                    <th>Endpoint</th>
+                                    <th>Description</th>
+                                    <th>Parameters</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><span class="badge bg-primary">GET</span></td>
+                                    <td><code>/api/notifications/stream</code></td>
+                                    <td>Real-time notifications (SSE)</td>
+                                    <td>-</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge bg-primary">GET</span></td>
+                                    <td><code>/api/notifications</code></td>
+                                    <td>Get stored notifications</td>
+                                    <td>-</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge bg-warning">POST</span></td>
+                                    <td><code>/api/notifications/{notification_id}/mark-read</code></td>
+                                    <td>Mark notification as read</td>
+                                    <td>notification_id (path)</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <h5>Admin Endpoints</h5>
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Method</th>
+                                    <th>Endpoint</th>
+                                    <th>Description</th>
+                                    <th>Parameters</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><span class="badge bg-primary">GET</span></td>
+                                    <td><code>/admin/dashboard</code></td>
+                                    <td>Admin dashboard</td>
+                                    <td>-</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge bg-primary">GET</span></td>
+                                    <td><code>/admin/reports</code></td>
+                                    <td>Generate reports</td>
+                                    <td>report_type, start_date, end_date, employee_id, visitor_name, status</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge bg-success">POST</span></td>
+                                    <td><code>/admin/users</code></td>
+                                    <td>Create new user</td>
+                                    <td>username, password, role, email, department, phone, manager_id, is_manager</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <h5>Response Formats</h5>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Success Response</h6>
+                            <pre><code>{
+  "success": true,
+  "message": "Operation completed successfully",
+  "data": { ... }
+}</code></pre>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Error Response</h6>
+                            <pre><code>{
+  "success": false,
+  "error": "Error message",
+  "code": "ERROR_CODE"
+}</code></pre>
+                        </div>
+                    </div>
+                    
+                    <h5>Authentication</h5>
+                    <p>The API uses session-based authentication. To access protected endpoints:</p>
+                    <ol>
+                        <li>Login through <code>POST /login</code> with username and password</li>
+                        <li>Session cookie will be set automatically</li>
+                        <li>Include the session cookie in subsequent requests</li>
+                    </ol>
+                    
+                    <h5>Rate Limiting</h5>
+                    <p>Currently, there are no rate limits implemented. However, it's recommended to:</p>
+                    <ul>
+                        <li>Not exceed 100 requests per minute per user</li>
+                        <li>Implement proper error handling</li>
+                        <li>Use appropriate timeouts for long-running operations</li>
+                    </ul>
+                    
+                    <h5>Testing the API</h5>
+                    <p>You can test the API using:</p>
+                    <ul>
+                        <li><strong>cURL:</strong> Command-line HTTP client</li>
+                        <li><strong>Postman:</strong> GUI-based API testing tool</li>
+                        <li><strong>Swagger UI:</strong> Available at <code>/docs</code> when running in development</li>
+                    </ul>
+                    
+                    <div class="alert alert-warning">
+                        <strong>Note:</strong> This API is designed for internal use. In production, consider implementing:
+                        <ul class="mb-0 mt-2">
+                            <li>API key authentication</li>
+                            <li>Rate limiting</li>
+                            <li>Request validation</li>
+                            <li>HTTPS enforcement</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

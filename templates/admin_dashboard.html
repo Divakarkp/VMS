@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard - VMS{% endblock %}
+{% block content %}
+<h2 class="mb-4">Admin Dashboard</h2>
+<div class="row mb-4 g-3">
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm border-0 dashboard-card">
+            <div class="card-body text-center">
+                <div class="mb-2"><i class="bi bi-people-fill fs-1 text-primary"></i></div>
+                <h5>Total Visitors Today</h5>
+                <h2 class="counter" data-target="{{ total_visitors_today }}">0</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm border-0 dashboard-card">
+            <div class="card-body text-center">
+                <div class="mb-2"><i class="bi bi-person-check-fill fs-1 text-success"></i></div>
+                <h5>Active Visitors</h5>
+                <h2 class="counter" data-target="{{ active_visitors }}">0</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm border-0 dashboard-card">
+            <div class="card-body text-center">
+                <div class="mb-2"><i class="bi bi-person-badge-fill fs-1 text-info"></i></div>
+                <h5>Total Employees</h5>
+                <h2 class="counter" data-target="{{ total_employees }}">0</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm border-0 dashboard-card">
+            <div class="card-body text-center">
+                <div class="mb-2"><i class="bi bi-envelope-paper-fill fs-1 text-warning"></i></div>
+                <h5>Total Invitations</h5>
+                <h2 class="counter" data-target="{{ total_invitations }}">0</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm border-0 dashboard-card">
+            <div class="card-body text-center">
+                <div class="mb-2"><i class="bi bi-box-seam fs-1 text-secondary"></i></div>
+                <h5>Inward/Outward Entries</h5>
+                <h2 class="counter" data-target="{{ total_inward_outward }}">0</h2>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <h5 class="card-title">Visitors This Week</h5>
+                <canvas id="visitorsChart" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <h5 class="card-title">Quick Links</h5>
+                <a href="/visitors" class="btn btn-outline-primary m-1 w-100">Visitor Logs</a>
+                <a href="/hosts" class="btn btn-outline-info m-1 w-100">Employees</a>
+                <a href="/visit-logs" class="btn btn-outline-success m-1 w-100">Visit Logs</a>
+                <a href="/invitations" class="btn btn-outline-warning m-1 w-100">Invitations</a>
+                <a href="/inward-outward" class="btn btn-outline-secondary m-1 w-100">Inward/Outward</a>
+            </div>
+        </div>
+    </div>
+</div>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Animated counters
+const counters = document.querySelectorAll('.counter');
+counters.forEach(counter => {
+    const updateCount = () => {
+        const target = +counter.getAttribute('data-target');
+        const count = +counter.innerText;
+        const increment = Math.ceil(target / 40);
+        if (count < target) {
+            counter.innerText = count + increment;
+            setTimeout(updateCount, 20);
+        } else {
+            counter.innerText = target;
+        }
+    };
+    updateCount();
+});
+// Chart.js demo data (replace with real data if available)
+const ctx = document.getElementById('visitorsChart').getContext('2d');
+const visitorsChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: {{ visitors_chart_labels|default(['Mon','Tue','Wed','Thu','Fri','Sat','Sun'])|tojson }},
+        datasets: [{
+            label: 'Visitors',
+            data: {{ visitors_chart_data|default([12, 19, 3, 5, 2, 3, 7])|tojson }},
+            fill: true,
+            backgroundColor: 'rgba(54, 162, 235, 0.2)',
+            borderColor: 'rgba(54, 162, 235, 1)',
+            tension: 0.4,
+            pointRadius: 5,
+            pointHoverRadius: 8
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { display: false }
+        },
+        scales: {
+            y: { beginAtZero: true }
+        }
+    }
+});
+</script>
+<style>
+.dashboard-card:hover { box-shadow: 0 0 0.5rem #0d6efd33; transform: translateY(-2px); transition: 0.2s; }
+</style>
+{% endblock %} 

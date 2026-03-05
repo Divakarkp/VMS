@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}Pre-Invite Visitor - VMS{% endblock %}
+{% block content %}
+<div class="row">
+    <!-- Invitation Form -->
+    <div class="col-md-6">
+        <h2 class="mb-4">Pre-Invite Visitor</h2>
+        <form method="post" action="/invite">
+            {% if role in ['employee', 'manager'] and current_employee %}
+                <!-- For employee/manager roles, show current user's name and hide dropdown -->
+                <div class="mb-3">
+                    <label class="form-label">Employee:</label>
+                    <input type="text" class="form-control" value="{{ current_employee.name }}" readonly>
+                    <input type="hidden" name="employee_id" value="{{ current_employee.id }}">
+                </div>
+            {% else %}
+                <!-- For admin role, show dropdown -->
+                <div class="mb-3">
+                    <label class="form-label">Employee:</label>
+                    <select name="employee_id" class="form-select" required>
+                        <option value="">Select Employee</option>
+                        {% for emp in employees %}
+                        <option value="{{ emp.id }}">{{ emp.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            {% endif %}
+            <div class="mb-3">
+                <label class="form-label">Visitor Name:</label>
+                <input name="visitor_name" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Purpose:</label>
+                <input name="purpose" class="form-control">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Valid Until:</label>
+                <input name="valid_until" type="datetime-local" class="form-control">
+            </div>
+            <button class="btn btn-primary w-100">Create Invitation</button>
+        </form>
+    </div>
+    
+    <!-- Invitation List -->
+    <div class="col-md-6">
+        <h2 class="mb-4">
+            {% if role in ['employee', 'manager'] %}
+                My Invitations
+            {% else %}
+                All Invitations
+            {% endif %}
+        </h2>
+        
+        {% if invitations %}
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped">
+                    <thead>
+                        <tr>
+                            <th>Visitor Name</th>
+                            {% if role not in ['employee', 'manager'] %}<th>Employee</th>{% endif %}
+                            <th>Purpose</th>
+                            <th>Valid Until</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for inv in invitations %}
+                        <tr>
+                            <td>{{ inv.visitor_name }}</td>
+                            {% if role not in ['employee', 'manager'] %}<td>{{ inv.employee.name if inv.employee else '-' }}</td>{% endif %}
+                            <td>{{ inv.purpose or '-' }}</td>
+                            <td>{{ inv.valid_until.strftime('%Y-%m-%d %H:%M') if inv.valid_until else '-' }}</td>
+                            <td>
+                                {% if inv.status == 'pending' %}
+                                    <span class="badge bg-warning">Pending</span>
+                                {% elif inv.status == 'checked-in' %}
+                                    <span class="badge bg-success">Checked-In</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ inv.status|capitalize }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> No invitations found.
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %} 

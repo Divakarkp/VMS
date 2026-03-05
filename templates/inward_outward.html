@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}Inward/Outward Logs - VMS{% endblock %}
+{% block content %}
+<h2 class="mb-4">Inward/Outward Goods Log</h2>
+<form method="get" class="mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-auto">
+            <label for="from_date" class="form-label mb-0">From:</label>
+        </div>
+        <div class="col-auto">
+            <input type="date" id="from_date" name="from_date" class="form-control" value="{{ from_date or '' }}">
+        </div>
+        <div class="col-auto">
+            <label for="to_date" class="form-label mb-0">To:</label>
+        </div>
+        <div class="col-auto">
+            <input type="date" id="to_date" name="to_date" class="form-control" value="{{ to_date or '' }}">
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Apply</button>
+        </div>
+        {% if from_date or to_date %}
+        <div class="col-auto">
+            <a href="/inward-outward" class="btn btn-secondary">Clear</a>
+        </div>
+        {% endif %}
+    </div>
+</form>
+{% if request.session.get('role') == 'admin' and from_date and to_date %}
+<form method="post" action="/inward-outward/delete" onsubmit="return confirm('Are you sure you want to delete all logs in this date range? This action cannot be undone.');" class="d-inline">
+    <input type="hidden" name="from_date" value="{{ from_date }}">
+    <input type="hidden" name="to_date" value="{{ to_date }}">
+    <button type="submit" class="btn btn-danger">Delete Logs in Range</button>
+</form>
+{% endif %}
+<a href="/inward-outward/add" class="btn btn-success mb-3">Add New Entry</a>
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Quantity</th>
+            <th>Vendor/Receiver</th>
+            <th>Purpose</th>
+            <th>Document</th>
+            <th>Timestamp</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% if logs|length == 0 %}
+        <tr>
+            <td colspan="7" class="text-center">No data available for the selected date(s).</td>
+        </tr>
+    {% else %}
+    {% for log in logs %}
+        <tr>
+            <td>{{ log.type }}</td>
+            <td>{{ log.description }}</td>
+            <td>{{ log.quantity or '-' }}</td>
+            <td>{{ log.vendor or '-' }}</td>
+            <td>{{ log.purpose or '-' }}</td>
+            <td>
+                {% if log.document_url %}
+                <a href="/{{ log.document_url }}" target="_blank">Download</a>
+                {% else %}-{% endif %}
+            </td>
+            <td>{{ log.timestamp.strftime('%Y-%m-%d %H:%M') if log.timestamp else '-' }}</td>
+        </tr>
+    {% endfor %}
+    {% endif %}
+    </tbody>
+</table>
+{% endblock %} 

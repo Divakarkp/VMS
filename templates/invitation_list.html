@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Invitations - VMS{% endblock %}
+{% block content %}
+<h2 class="mb-4 d-flex justify-content-between align-items-center">
+    {% if role in ['employee', 'manager'] %}
+        My Invitations
+    {% else %}
+        Invitations
+    {% endif %}
+    {% if role == 'employee' or role == 'manager' %}
+    <a href="/invite" class="btn btn-success">New Pre-Invite</a>
+    {% endif %}
+</h2>
+
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>Visitor Name</th>
+            {% if role not in ['employee', 'manager'] %}<th>Employee</th>{% endif %}
+            <th>Purpose</th>
+            <th>Valid Until</th>
+            <th>Status</th>
+            {% if role == 'security' %}<th>Action</th>{% endif %}
+        </tr>
+    </thead>
+    <tbody>
+    {% for inv in invitations %}
+        <tr>
+            <td>{{ inv.visitor_name }}</td>
+            {% if role not in ['employee', 'manager'] %}<td>{{ inv.employee.name if inv.employee else '-' }}</td>{% endif %}
+            <td>{{ inv.purpose or '-' }}</td>
+            <td>{{ inv.valid_until.strftime('%Y-%m-%d %H:%M') if inv.valid_until else '-' }}</td>
+            <td>
+                {% if inv.status == 'pending' %}
+                    <span class="badge bg-warning">Pending</span>
+                {% elif inv.status == 'checked-in' %}
+                    <span class="badge bg-success">Checked-In</span>
+                {% else %}
+                    <span class="badge bg-secondary">{{ inv.status|capitalize }}</span>
+                {% endif %}
+            </td>
+            {% if role == 'security' %}
+            <td>
+                {% if inv.status == 'pending' %}
+                <a href="/invitations/checkin/{{ inv.id }}" class="btn btn-sm btn-success">Check-In</a>
+                {% else %}-{% endif %}
+            </td>
+            {% endif %}
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %} 

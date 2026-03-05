@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Visitor Badge{% endblock %}
+{% block content %}
+<div class="badge-container" style="max-width:350px;margin:auto;padding:2rem;border:2px solid #333;border-radius:1rem;box-shadow:0 0 1rem #0002;background:#fff;">
+    <div class="text-center mb-3">
+        <h3 class="fw-bold">Visitor Pass</h3>
+    </div>
+    <div class="text-center mb-3">
+        <img src="/{{ visitor.photo }}" alt="Visitor Photo" style="width:180px;height:135px;object-fit:cover;border-radius:0.5rem;border:2px solid #ccc;">
+    </div>
+    <div class="mb-2"><strong>Name:</strong> {{ visitor.name }}</div>
+    <div class="mb-2"><strong>Mobile:</strong> {{ visitor.mobile }}</div>
+    <div class="mb-2"><strong>Company:</strong> {{ visitor.company }}</div>
+    <div class="mb-2"><strong>Purpose:</strong> {{ visitor.purpose }}</div>
+    <div class="mb-2"><strong>Employee:</strong> {{ employee.name if employee else '-' }}</div>
+    <div class="mb-2"><strong>Check-In:</strong> {{ log.checkin_time|utc_to_ist }}</div>
+    <div class="mt-3 text-center">
+        <span class="badge bg-primary fs-5">Visitor ID: {{ visitor.id_number or '-' }}</span>
+    </div>
+    <div class="mt-3 text-center">
+        <button class="btn btn-outline-secondary" onclick="window.print()">Print Badge</button>
+    </div>
+</div>
+<style>
+.badge-container { font-family: 'Segoe UI', Arial, sans-serif; }
+@media print {
+  body * { visibility: hidden; }
+  .badge-container, .badge-container * { visibility: visible; }
+  .badge-container { position: absolute; left: 0; top: 0; width: 100vw; box-shadow: none; border: none; }
+  .btn { display: none !important; }
+}
+@page {
+  margin: 0;
+  size: auto;
+}
+</style>
+{% endblock %} 

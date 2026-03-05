@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Add Inward/Outward Log - VMS{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <h2 class="mb-4">Add Inward/Outward Entry</h2>
+        <form method="post" action="/inward-outward/add" enctype="multipart/form-data">
+            <div class="mb-3">
+                <label class="form-label">Type:</label>
+                <select name="type" class="form-select" required>
+                    <option value="Inward">Inward</option>
+                    <option value="Outward">Outward</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Description:</label>
+                <textarea name="description" class="form-control" required></textarea>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Quantity:</label>
+                <input name="quantity" type="number" class="form-control">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Vendor/Receiver:</label>
+                <input name="vendor" class="form-control">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Purpose:</label>
+                <input name="purpose" class="form-control">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Document (optional):</label>
+                <input name="document" type="file" class="form-control">
+            </div>
+            <button class="btn btn-primary w-100">Add Entry</button>
+        </form>
+    </div>
+</div>
+{% endblock %} 

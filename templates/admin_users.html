@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+{% block title %}User Management - VMS{% endblock %}
+{% block content %}
+<h2>User Management</h2>
+{% if error %}
+  <div class="alert alert-danger">{{ error }}</div>
+{% endif %}
+<!-- Create User Form -->
+<form method="post" action="/admin/users" class="row g-3 mb-4" id="createUserForm">
+  <div class="col-md-2">
+    <input type="text" class="form-control" name="username" placeholder="Username" required>
+  </div>
+  <div class="col-md-2">
+    <input type="password" class="form-control" name="password" placeholder="Password" required>
+  </div>
+  <div class="col-md-2">
+    <input type="email" class="form-control" name="email" placeholder="Email" required>
+  </div>
+  <div class="col-md-2">
+    <input type="text" class="form-control" name="department" placeholder="Department" required>
+  </div>
+  <div class="col-md-2">
+    <input type="text" class="form-control" name="phone" placeholder="Phone" required>
+  </div>
+  <div class="col-md-1">
+    <select class="form-select" name="role" required>
+      <option value="">Select Role</option>
+      <option value="employee">Employee</option>
+      <option value="manager">Manager</option>
+      <option value="security">Security</option>
+      <option value="reception">Receptionist</option>
+      <option value="hr">HR</option>
+      <option value="admin">Admin</option>
+    </select>
+  </div>
+  <div class="col-md-2" id="managerDiv" style="display:none;">
+    <select class="form-select" name="manager_id" id="managerSelect">
+      <option value="" id="noManagerOption">-- No Manager (reports to HR) --</option>
+      {% for emp in employees if emp.user and emp.user.role == 'manager' %}
+        <option value="{{ emp.id }}">{{ emp.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-1">
+    <button type="submit" class="btn btn-primary">Create User</button>
+  </div>
+</form>
+<script>
+const roleSelect = document.querySelector('select[name="role"]');
+const managerDiv = document.getElementById('managerDiv');
+const form = document.getElementById('createUserForm');
+
+// Form validation
+form.addEventListener('submit', function(e) {
+  const email = document.querySelector('input[name="email"]').value;
+  const phone = document.querySelector('input[name="phone"]').value;
+  const department = document.querySelector('input[name="department"]').value;
+  
+  // Basic validation
+  if (!email || !phone || !department) {
+    e.preventDefault();
+    alert('All fields are mandatory. Please fill in all required fields.');
+    return;
+  }
+  
+  // Email format validation
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email)) {
+    e.preventDefault();
+    alert('Please enter a valid email address.');
+    return;
+  }
+  
+  // Phone format validation (basic)
+  const phoneRegex = /^[\d\s\-\+\(\)]{10,}$/;
+  if (!phoneRegex.test(phone)) {
+    e.preventDefault();
+    alert('Please enter a valid phone number (minimum 10 digits).');
+    return;
+  }
+});
+
+roleSelect.addEventListener('change', function() {
+  if (this.value === 'employee') {
+    managerDiv.style.display = '';
+    // Add the No Manager option for employees
+    const managerSelect = document.getElementById('managerSelect');
+    let noManagerOption = document.getElementById('noManagerOption');
+    if (!noManagerOption) {
+      noManagerOption = document.createElement('option');
+      noManagerOption.value = '';
+      noManagerOption.id = 'noManagerOption';
+      noManagerOption.textContent = '-- No Manager (reports to HR) --';
+      managerSelect.prepend(noManagerOption);
+    }
+  } else {
+    managerDiv.style.display = 'none';
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+  if (roleSelect.value === 'employee') managerDiv.style.display = '';
+  // Initial No Manager option logic
+  const managerSelect = document.getElementById('managerSelect');
+  let noManagerOption = document.getElementById('noManagerOption');
+  if (roleSelect.value === 'employee') {
+    if (!noManagerOption) {
+      noManagerOption = document.createElement('option');
+      noManagerOption.value = '';
+      noManagerOption.id = 'noManagerOption';
+      noManagerOption.textContent = '-- No Manager (reports to HR) --';
+      managerSelect.prepend(noManagerOption);
+    }
+  }
+});
+</script>
+<!-- User List -->
+<table class="table table-bordered table-striped">
+  <thead>
+    <tr>
+      <th>Username</th>
+      <th>Role</th>
+      <th>Manager</th>
+      <th>Change Password</th>
+      <th>Delete</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for user in users %}
+    <tr>
+      <td>{{ user.username }}</td>
+      <td>{{ user.role|capitalize }}</td>
+      <td>
+        {% set emp = employees|selectattr('user_id', 'equalto', user.id)|first %}
+        {% if user.role == 'employee' and emp %}
+          <form method="post" action="/admin/users/{{ user.id }}/manager" class="d-inline">
+            <select name="manager_id" class="form-select form-select-sm d-inline w-auto" onchange="this.form.submit()">
+              <option value="">-- No Manager (reports to HR) --</option>
+              {% for mgr in employees if mgr.id != emp.id and mgr.user.role == 'manager' %}
+                <option value="{{ mgr.id }}" {% if emp.manager_id == mgr.id %}selected{% endif %}>{{ mgr.name }}</option>
+              {% endfor %}
+            </select>
+          </form>
+        {% elif user.role == 'manager' and emp %}
+          <form method="post" action="/admin/users/{{ user.id }}/manager" class="d-inline">
+            <select name="manager_id" class="form-select form-select-sm d-inline w-auto" disabled>
+              <option value="">-- No Manager --</option>
+            </select>
+          </form>
+        {% elif emp %}
+          -
+        {% else %}
+          -
+        {% endif %}
+      </td>
+      <td>
+        <form method="post" action="/admin/users/{{ user.id }}/password" class="d-flex gap-2">
+          <input type="password" name="new_password" class="form-control form-control-sm" placeholder="New Password" required>
+          <button type="submit" class="btn btn-sm btn-warning">Change</button>
+        </form>
+      </td>
+             <td>
+         <form method="post" action="/admin/users/{{ user.id }}/delete" onsubmit="return confirm('Are you sure you want to delete user {{ user.username }}? This will permanently remove all their data including leave requests, invitations, and visit logs. This action cannot be undone.');">
+           <button type="submit" class="btn btn-sm btn-danger" {% if user.username == 'admin' %}disabled title="Cannot delete admin user"{% endif %}>Delete</button>
+         </form>
+       </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %} 

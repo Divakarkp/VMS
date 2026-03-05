@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Error - VMS{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-exclamation-triangle"></i> 
+                        Error {{ status_code }}
+                    </h4>
+                </div>
+                <div class="card-body text-center">
+                    <div class="mb-4">
+                        {% if status_code == 404 %}
+                            <i class="bi bi-search display-1 text-muted"></i>
+                            <h2 class="mt-3">Page Not Found</h2>
+                            <p class="text-muted">The page you're looking for doesn't exist.</p>
+                        {% elif status_code == 403 %}
+                            <i class="bi bi-shield-x display-1 text-muted"></i>
+                            <h2 class="mt-3">Access Denied</h2>
+                            <p class="text-muted">You don't have permission to access this resource.</p>
+                        {% elif status_code == 401 %}
+                            <i class="bi bi-lock display-1 text-muted"></i>
+                            <h2 class="mt-3">Authentication Required</h2>
+                            <p class="text-muted">Please log in to access this resource.</p>
+                        {% elif status_code == 500 %}
+                            <i class="bi bi-gear display-1 text-muted"></i>
+                            <h2 class="mt-3">Internal Server Error</h2>
+                            <p class="text-muted">Something went wrong on our end. Please try again later.</p>
+                        {% else %}
+                            <i class="bi bi-exclamation-circle display-1 text-muted"></i>
+                            <h2 class="mt-3">An Error Occurred</h2>
+                            <p class="text-muted">{{ error }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    {% if error_code %}
+                        <div class="alert alert-info">
+                            <strong>Error Code:</strong> {{ error_code }}
+                        </div>
+                    {% endif %}
+                    
+                    <div class="mt-4">
+                        <a href="javascript:history.back()" class="btn btn-secondary me-2">
+                            <i class="bi bi-arrow-left"></i> Go Back
+                        </a>
+                        <a href="/" class="btn btn-primary">
+                            <i class="bi bi-house"></i> Go Home
+                        </a>
+                    </div>
+                    
+                    {% if status_code == 500 %}
+                        <div class="mt-4">
+                            <button class="btn btn-outline-info btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#errorDetails">
+                                Show Error Details
+                            </button>
+                            <div class="collapse mt-3" id="errorDetails">
+                                <div class="card card-body bg-light">
+                                    <small class="text-muted">
+                                        <strong>Error:</strong> {{ error }}<br>
+                                        <strong>Code:</strong> {{ error_code }}<br>
+                                        <strong>Status:</strong> {{ status_code }}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.display-1 {
+    font-size: 4rem;
+    color: #6c757d;
+}
+
+.card {
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+</style>
+{% endblock %} 

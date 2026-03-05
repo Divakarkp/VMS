@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% block title %}Admin Reports - VMS{% endblock %}
+{% block content %}
+<h2 class="mb-4">Reports</h2>
+<form method="get" class="row g-3 mb-4">
+    <div class="col-md-2">
+        <label class="form-label">Report Type</label>
+        <select name="report_type" class="form-select" onchange="this.form.submit()">
+            <option value="visit_logs" {% if report_type == 'visit_logs' %}selected{% endif %}>Visit Logs</option>
+            <option value="inward_outward" {% if report_type == 'inward_outward' %}selected{% endif %}>Inward/Outward</option>
+        </select>
+    </div>
+    <!-- Existing filters for visit logs -->
+    {% if report_type == 'visit_logs' or not report_type %}
+    <div class="col-md-2">
+        <label class="form-label">Start Date</label>
+        <input type="date" name="start_date" class="form-control" value="{{ filters.start_date or '' }}">
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">End Date</label>
+        <input type="date" name="end_date" class="form-control" value="{{ filters.end_date or '' }}">
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">Employee</label>
+        <select name="employee_id" class="form-select">
+            <option value="">All</option>
+            {% for emp in employees %}
+            <option value="{{ emp.id }}" {% if filters.employee_id and filters.employee_id == emp.id %}selected{% endif %}>{{ emp.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">Visitor Name</label>
+        <input type="text" name="visitor_name" class="form-control" value="{{ filters.visitor_name or '' }}">
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">Status</label>
+        <select name="status" class="form-select">
+            <option value="">All</option>
+            <option value="active" {% if filters.status == 'active' %}selected{% endif %}>Active</option>
+            <option value="completed" {% if filters.status == 'completed' %}selected{% endif %}>Completed</option>
+        </select>
+    </div>
+    {% elif report_type == 'inward_outward' %}
+    <div class="col-md-2">
+        <label class="form-label">From</label>
+        <input type="date" name="from_date" class="form-control" value="{{ filters.from_date or '' }}">
+    </div>
+    <div class="col-md-2">
+        <label class="form-label">To</label>
+        <input type="date" name="to_date" class="form-control" value="{{ filters.to_date or '' }}">
+    </div>
+    {% endif %}
+    <div class="col-md-2 align-self-end">
+        <button class="btn btn-primary w-100">Filter</button>
+    </div>
+</form>
+<div class="mb-3">
+    {% if report_type == 'visit_logs' or not report_type %}
+    <a href="/admin/reports/export/excel?start_date={{ filters.start_date or '' }}&end_date={{ filters.end_date or '' }}&employee_id={{ filters.employee_id or '' }}&visitor_name={{ filters.visitor_name or '' }}&status={{ filters.status or '' }}" class="btn btn-outline-success me-2">Export to Excel</a>
+    {% endif %}
+    {% if report_type == 'inward_outward' %}
+    <a href="/admin/reports/export/inward-outward?from_date={{ filters.from_date or '' }}&to_date={{ filters.to_date or '' }}" class="btn btn-outline-success me-2">Export to Excel</a>
+    {% endif %}
+    {% if request.session.get('role') == 'admin' %}
+        {% if (report_type == 'visit_logs' and filters.start_date and filters.end_date) or (report_type == 'inward_outward' and filters.from_date and filters.to_date) %}
+            <form method="post" action="/admin/reports/delete" onsubmit="return confirm('Are you sure you want to delete all data in this range? This action cannot be undone.');" class="d-inline">
+                {% if report_type == 'visit_logs' %}
+                    <input type="hidden" name="report_type" value="visit_logs">
+                    <input type="hidden" name="start_date" value="{{ filters.start_date }}">
+                    <input type="hidden" name="end_date" value="{{ filters.end_date }}">
+                {% elif report_type == 'inward_outward' %}
+                    <input type="hidden" name="report_type" value="inward_outward">
+                    <input type="hidden" name="from_date" value="{{ filters.from_date }}">
+                    <input type="hidden" name="to_date" value="{{ filters.to_date }}">
+                {% endif %}
+                <button type="submit" class="btn btn-danger">Delete Data in Range</button>
+            </form>
+        {% endif %}
+    {% endif %}
+</div>
+<!-- Visit Logs Table -->
+{% if report_type == 'visit_logs' or not report_type %}
+{% if logs|length == 0 %}
+<div class="alert alert-warning text-center">No data available for the selected range.</div>
+{% endif %}
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>Visitor</th>
+            <th>Employee</th>
+            <th>Purpose</th>
+            <th>Check-In</th>
+            <th>Check-Out</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for log in logs %}
+        <tr>
+            <td>{{ log.visitor.name if log.visitor else '-' }}</td>
+            <td>{{ log.employee.name if log.employee else '-' }}</td>
+            <td>{{ log.purpose or '-' }}</td>
+            <td>{{ log.checkin_time|utc_to_ist }}</td>
+            <td>{{ log.checkout_time|utc_to_ist }}</td>
+            <td>{{ log.status|capitalize }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% elif report_type == 'inward_outward' %}
+{% if logs|length == 0 %}
+<div class="alert alert-warning text-center">No data available for the selected range.</div>
+{% endif %}
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Quantity</th>
+            <th>Vendor/Receiver</th>
+            <th>Purpose</th>
+            <th>Document</th>
+            <th>Timestamp</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for log in logs %}
+        <tr>
+            <td>{{ log.type }}</td>
+            <td>{{ log.description }}</td>
+            <td>{{ log.quantity or '-' }}</td>
+            <td>{{ log.vendor or '-' }}</td>
+            <td>{{ log.purpose or '-' }}</td>
+            <td>
+                {% if log.document_url %}
+                <a href="/{{ log.document_url }}" target="_blank">Download</a>
+                {% else %}-{% endif %}
+            </td>
+            <td>{{ log.timestamp|utc_to_ist }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+{% endblock %} 

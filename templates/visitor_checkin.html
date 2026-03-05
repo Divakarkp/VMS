@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% block title %}Visitor Check-In - VMS{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <h2 class="mb-4">Visitor Check-In</h2>
+        <form method="post" action="/visitor-checkin" enctype="multipart/form-data">
+            <div class="mb-3">
+                <label class="form-label">Name:</label>
+                <input name="name" class="form-control" required placeholder="Enter visitor name" type="text" value="{{ visitor_name|default('') }}">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Mobile:</label>
+                <input name="mobile" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Company:</label>
+                <input name="company" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Address:</label>
+                <input name="address" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Vehicle No.:</label>
+                <input name="vehicle_no" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Purpose to Visit:</label>
+                <input name="purpose" class="form-control" required placeholder="Enter purpose of visit" type="text" value="{{ purpose|default('') }}">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Identity Proof (ID Number/Type):</label>
+                <input name="id_proof" class="form-control" required placeholder="Enter ID type and number (e.g., Aadhar 1234...)" type="text">
+            </div>
+            <div class="mb-3">
+                <label for="id_number" class="form-label">ID Number</label>
+                <input type="text" class="form-control" id="id_number" name="id_number" placeholder="Enter ID Number">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Photo (capture using webcam):</label>
+                <div id="camera-section">
+                    <video id="video" width="100%" autoplay></video>
+                    <canvas id="canvas" style="display:none;"></canvas>
+                    <button type="button" class="btn btn-primary mt-2" id="capture-btn">Capture Photo</button>
+                </div>
+                <input type="hidden" name="photo_data" id="photo_data" required>
+                <div id="photo-preview" class="mt-2"></div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Whom to Meet (Employee):</label>
+                <select name="employee_id" class="form-select" {% if employee_id %}readonly disabled{% endif %} required>
+                    <option value="">Select Employee</option>
+                    {% for emp in employees %}
+                        <option value="{{ emp.id }}" {% if employee_id|default('') == emp.id|string %}selected{% endif %}>{{ emp.name }}</option>
+                    {% endfor %}
+                </select>
+                {% if employee_id %}
+                <input type="hidden" name="employee_id" value="{{ employee_id }}">
+                {% endif %}
+            </div>
+            {% if invitation_id %}
+            <input type="hidden" name="invitation_id" value="{{ invitation_id }}">
+            {% endif %}
+            <button class="btn btn-success w-100">Check In</button>
+        </form>
+    </div>
+</div>
+<style>
+#camera-stream, #photo-preview {
+    width: 320px;
+    height: 240px;
+    aspect-ratio: 4/3;
+    background: #222;
+    border-radius: 8px;
+    object-fit: cover;
+}
+</style>
+<script src="/static/js/webcam.js"></script>
+<script>
+// Set video and canvas to 4:3
+const video = document.getElementById('camera-stream');
+if (video) {
+    video.width = 320;
+    video.height = 240;
+}
+const canvas = document.getElementById('photo-preview');
+if (canvas) {
+    canvas.width = 320;
+    canvas.height = 240;
+}
+</script>
+{% endblock %} 
